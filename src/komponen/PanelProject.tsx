@@ -1,13 +1,24 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import type { ProjectRingkas } from "../api/client";
+import { api } from "../api/client";
 import type { ProjectApi } from "../deck/use-project";
+import { useRender } from "../render/use-render";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { TombolRender } from "./TombolRender";
 
-/** Panel project tersimpan: daftar, buat dari deck, unggah, hapus. */
+/** Panel project tersimpan: daftar, buat dari deck, unggah, render, hapus. */
 export function PanelProject({ proyek }: { proyek: ProjectApi }) {
   const { items, memuat, galat, sibuk, muat, buatDariDeck, hapus, unggah, unggahCepat } = proyek;
   const [target, setTarget] = useState<ProjectRingkas | null>(null);
+  const [dipilih, setDipilih] = useState<string | null>(null);
   const [pesan, setPesan] = useState<string | null>(null);
+
+  // Render mengikuti project yang dipilih; kalau belum dipilih, pakai yang pertama.
+  const projectRenderId = dipilih ?? items[0]?.id ?? null;
+  const { render, meminta, galat: galatRender, mulai } = useRender(projectRenderId, () => {
+    toast.success("Render selesai", { description: "Video siap diunduh." });
+  });
 
   const konfirmasiHapus = async () => {
     if (!target) return;
@@ -15,8 +26,21 @@ export function PanelProject({ proyek }: { proyek: ProjectApi }) {
     setTarget(null);
     if (hasil) {
       setPesan(`Terhapus: ${hasil.assets} asset, ${hasil.renders} render, ${hasil.file} file disk.`);
+      toast.success("Project dihapus", {
+        description: `${hasil.assets} asset, ${hasil.renders} render, ${hasil.file} file disk.`,
+      });
       window.setTimeout(() => setPesan(null), 4000);
+    } else {
+      toast.error("Gagal menghapus project");
     }
+  };
+
+  const mintaRender = () => {
+    if (projectRenderId) setDipilih(projectRenderId);
+    toast.promise(mulai(), {
+      loading: "Menyiapkan render…",
+      error: "Gagal meminta render",
+    });
   };
 
   return (
@@ -57,9 +81,17 @@ export function PanelProject({ proyek }: { proyek: ProjectApi }) {
         {items.map((p) => (
           <li
             key={p.id}
-            className="rounded-xl border px-2.5 py-2"
-            style={{ borderColor: "var(--zy-hair)" }}
+            className="cursor-pointer rounded-xl border px-2.5 py-2 transition hover:bg-white/5"
+            style={{
+              borderColor: proyek.aktif?.id === p.id ? "var(--zy-ok)" : "var(--zy-hair)",
+            }}
             data-testid={`project-${p.slug}`}
+            onClick={() => {
+              if (proyek.aktif?.id !== p.id) {
+                void proyek.pilih(p.id);
+                toast.success("Project dibuka", { description: p.title });
+              }
+            }}
           >
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
@@ -80,6 +112,7 @@ export function PanelProject({ proyek }: { proyek: ProjectApi }) {
                 className="tombol shrink-0 cursor-pointer"
                 title="Unggah file untuk project ini"
                 data-testid={`unggah-${p.slug}`}
+                onClick={(e) => e.stopPropagation()}
               >
                 {sibuk === p.id ? "…" : "↑"}
                 <input
@@ -97,7 +130,10 @@ export function PanelProject({ proyek }: { proyek: ProjectApi }) {
                 type="button"
                 className="tombol shrink-0"
                 style={{ color: "var(--zy-bad)", borderColor: "var(--zy-bad)" }}
-                onClick={() => setTarget(p)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setTarget(p);
+                }}
                 disabled={sibuk === p.id}
                 aria-label={`Hapus project ${p.title}`}
                 data-testid={`hapus-${p.slug}`}
@@ -108,6 +144,16 @@ export function PanelProject({ proyek }: { proyek: ProjectApi }) {
           </li>
         ))}
       </ul>
+
+      <TombolRender
+        adaProject={items.length > 0}
+        progress={render?.progress ?? null}
+        status={render?.status ?? null}
+        meminta={meminta}
+        galat={galatRender}
+        urlUnduh={render?.status === "selesai" ? api.urlUnduh(render.id) : null}
+        onMulai={mintaRender}
+      />
 
       <label
         className="tombol tombol-utama mt-2 flex w-full cursor-pointer items-center justify-center gap-1.5"

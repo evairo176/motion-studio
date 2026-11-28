@@ -40,6 +40,10 @@ export interface AssetDto {
   mimeType: string;
   size: number;
   createdAt: string;
+  /** Hanya untuk zip paket konten: true kalau deck project ikut diperbarui. */
+  deckDiperbarui?: boolean;
+  /** Jumlah adegan setelah konversi paket (kalau deckDiperbarui). */
+  adegan?: number;
 }
 
 export interface ProjectDetail extends Omit<ProjectRingkas, "_count"> {
@@ -48,6 +52,19 @@ export interface ProjectDetail extends Omit<ProjectRingkas, "_count"> {
   hashtags: string[];
   assets: AssetDto[];
   renders: { id: string; status: string; size: number | null; createdAt: string }[];
+}
+
+export interface RenderDto {
+  id: string;
+  projectId: string;
+  status: "queued" | "rendering" | "selesai" | "gagal";
+  progress: number;
+  relPath: string | null;
+  size: number | null;
+  message: string | null;
+  frameTotal: number | null;
+  createdAt: string;
+  selesaiAt: string | null;
 }
 
 export const api = {
@@ -65,4 +82,11 @@ export const api = {
   },
   hapusAsset: (id: string, assetId: string) =>
     minta<{ id: string; fileTerhapus: boolean }>(`/projects/${id}/assets/${assetId}`, { method: "DELETE" }),
+
+  /** Minta render; idempoten - kalau masih ada job jalan, server balas job itu. */
+  mintaRender: (projectId: string) =>
+    minta<RenderDto>(`/projects/${projectId}/render`, { method: "POST" }),
+  statusRender: (renderId: string) => minta<RenderDto>(`/renders/${renderId}`),
+  daftarRender: (projectId: string) => minta<{ items: RenderDto[] }>(`/projects/${projectId}/renders`),
+  urlUnduh: (renderId: string) => `${BASE}/renders/${renderId}/unduh`,
 };

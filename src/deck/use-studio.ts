@@ -1,14 +1,40 @@
 import { useEffect, useMemo, useState } from "react";
-import { cariDeck, durasiDeck, jumlahKata, semuaDeck } from "./index";
+import { durasiDeck, jumlahKata, semuaDeck } from "./index";
 import { usePemutar } from "./use-pemutar";
+import type { Deck } from "./types";
 
 /**
  * Logic utama halaman studio: pilih deck, ukur lebar panggung,
  * dan pemutar waktu. Komponen tidak menyentuh state ini langsung.
+ *
+ * Sumber deck ada dua:
+ * 1. deck bawaan yang di-bundle (semuaDeck)
+ * 2. deck dari project di database (dilempar lewat opsi.deckAktif)
+ * Yang dari database MENANG, karena itu hasil upload paket konten.
  */
-export function useStudio() {
-  const [slug, setSlug] = useState(semuaDeck()[0]?.slug ?? "");
-  const deck = useMemo(() => cariDeck(slug) ?? semuaDeck()[0], [slug]);
+export function useStudio(opsi: { deckAktif?: Deck | null } = {}) {
+  const { deckAktif } = opsi;
+
+  // Gabungkan deck DB ke daftar supaya muncul di pemilih deck.
+  const daftar = useMemo(() => {
+    const bawaan = semuaDeck();
+    if (!deckAktif) return bawaan;
+    const tanpaDuplikat = bawaan.filter((d) => d.slug !== deckAktif.slug);
+    return [deckAktif, ...tanpaDuplikat];
+  }, [deckAktif]);
+
+  const [slug, setSlug] = useState(deckAktif?.slug ?? semuaDeck()[0]?.slug ?? "");
+
+  // Saat project yang dipilih berganti, ikuti deck-nya.
+  useEffect(() => {
+    if (deckAktif?.slug) setSlug(deckAktif.slug);
+  }, [deckAktif?.slug]);
+
+  const deck = useMemo(
+    () => daftar.find((d) => d.slug === slug) ?? deckAktif ?? daftar[0],
+    [slug, daftar, deckAktif]
+  );
+
   const pemutar = usePemutar(deck);
 
   // Tema terang/gelap: default gelap, pilihan disimpan.
@@ -25,7 +51,7 @@ export function useStudio() {
   const putarTema = () => setTema((t) => (t === "dark" ? "light" : "dark"));
 
   return {
-    daftar: semuaDeck(),
+    daftar,
     deck,
     slug,
     setSlug,

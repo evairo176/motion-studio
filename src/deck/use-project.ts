@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type AssetDto, type ProjectRingkas } from "../api/client";
 import { deckCpns } from "./deck-cpns";
+import type { Deck } from "./types";
 
 /**
  * Logic daftar project: muat, unggah, hapus.
@@ -11,6 +12,8 @@ export function useProject() {
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState<string | null>(null);
   const [sibuk, setSibuk] = useState<string | null>(null);
+  // Project yang sedang dibuka. Deck-nya yang dipakai preview, bukan deck bundle.
+  const [aktif, setAktif] = useState<{ id: string; deck: Deck } | null>(null);
 
   const muat = useCallback(async () => {
     setMemuat(true);
@@ -28,6 +31,33 @@ export function useProject() {
   useEffect(() => {
     void muat();
   }, [muat]);
+
+  /** Buka project: ambil detail dari server, deck-nya dipakai preview. */
+  const pilih = useCallback(async (id: string) => {
+    setSibuk(id);
+    setGalat(null);
+    try {
+      const d = await api.detailProject(id);
+      const deck = (d as unknown as { deck?: Deck }).deck;
+      if (deck?.adegan?.length) {
+        setAktif({ id, deck });
+        return true;
+      }
+      setGalat("project ini tidak punya deck");
+      return false;
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : "gagal membuka project");
+      return false;
+    } finally {
+      setSibuk(null);
+    }
+  }, []);
+
+  // Saat daftar pertama kali datang, buka project pertama supaya preview
+  // langsung menampilkan deck dari database, bukan deck bundle.
+  useEffect(() => {
+    if (!aktif && items.length > 0) void pilih(items[0].id);
+  }, [items, aktif, pilih]);
 
   /** Buat project dari deck bawaan (idempoten: slug unik yang sudah ada = 409). */
   const buatDariDeck = useCallback(async () => {
@@ -77,6 +107,8 @@ export function useProject() {
       try {
         const a = await api.unggahAsset(id, file);
         setItems((prev) => prev.map((p) => (p.id === id ? { ...p, _count: { ...p._count, assets: p._count.assets + 1 } } : p)));
+        // Zip paket konten mengubah deck di server: muat ulang supaya preview ikut.
+        if (a.deckDiperbarui) await pilih(id);
         return a;
       } catch (e) {
         setGalat(e instanceof Error ? e.message : "gagal mengunggah file");
@@ -85,7 +117,7 @@ export function useProject() {
         setSibuk(null);
       }
     },
-    []
+    [pilih]
   );
 
   /**
@@ -121,7 +153,7 @@ export function useProject() {
     [items, muat]
   );
 
-  return { items, memuat, galat, sibuk, muat, buatDariDeck, hapus, unggah, unggahCepat };
+  return { items, memuat, galat, sibuk, muat, pilih, aktif, buatDariDeck, hapus, unggah, unggahCepat };
 }
 
 export type ProjectApi = ReturnType<typeof useProject>;

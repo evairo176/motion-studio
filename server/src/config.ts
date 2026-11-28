@@ -15,6 +15,13 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   PORT: z.coerce.number().int().positive().default(4185),
   STORAGE_ROOT: z.string().min(1),
+  RENDER_FPS: z.coerce.number().int().positive().default(30),
+  CHROME_PATH: z.string().default("/usr/bin/google-chrome"),
+  FFMPEG_PATH: z.string().default("/home/evairo176/tools/bin/ffmpeg"),
+  /// Batas CPU render dalam persen (1-100). 60 = pakai maks 60% core mesin.
+  RENDER_CPU_MAX: z.coerce.number().int().min(10).max(100).default(60),
+  /// Shim taskset untuk Chrome. Kosong = tanpa batas affinity.
+  CHROME_SHIM: z.string().default("/home/evairo176/tools/chrome-render-shim.sh"),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -29,4 +36,9 @@ export const env = {
   port: parsed.data.PORT,
   storageRoot: path.resolve(parsed.data.STORAGE_ROOT),
   maxUploadBytes: 40 * 1024 * 1024,
+  renderFps: parsed.data.RENDER_FPS,
+  chromePath: parsed.data.CHROME_PATH,
+  ffmpegPath: parsed.data.FFMPEG_PATH,
+  renderCpuMax: parsed.data.RENDER_CPU_MAX,
+  chromeShim: parsed.data.CHROME_SHIM,
 };

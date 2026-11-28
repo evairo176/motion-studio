@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { asinkron, HttpError } from "../http.js";
 import { env } from "../config.js";
 import { jenisDariEkstensi, simpanAsset } from "../storage.js";
+import { bacaScriptDariZip, deckDariPaket } from "../services/paket-konten.js";
 import { buatProjectSchema, ubahProjectSchema } from "../validators.js";
 import {
   buatProject,
@@ -52,6 +53,19 @@ export const unggah = asinkron(async (req: Request, res: Response) => {
     mimeType: file.mimetype || "application/octet-stream",
     size: file.size,
   });
+
+  // Kalau zip-nya paket konten (ada voice/script.json), deck project ikut
+  // diperbarui. Tanpa ini upload hanya menumpuk file dan preview tidak berubah.
+  if (file.originalname.toLowerCase().endsWith(".zip")) {
+    const script = await bacaScriptDariZip(file.buffer);
+    if (script?.beats?.length) {
+      const deck = deckDariPaket(script, file.originalname.replace(/\.zip$/i, ""));
+      await ubahProject(req.params.id, { deck });
+      res.status(201).json({ ...asset, deckDiperbarui: true, adegan: deck.adegan.length });
+      return;
+    }
+  }
+
   res.status(201).json(asset);
 });
 

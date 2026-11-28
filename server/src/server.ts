@@ -5,6 +5,7 @@ import { env } from "./config.js";
 import { prisma } from "./db.js";
 import { penanganError } from "./http.js";
 import { router } from "./routes.js";
+import { mulaiWorkerRender, pulihkanRenderMenggantung } from "./render/worker.js";
 
 const app = express();
 
@@ -30,6 +31,10 @@ async function main() {
   app.listen(env.port, () => {
     console.log(`motion-studio-api siap di :${env.port} (storage ${env.storageRoot})`);
   });
+
+  // Render worker: pulihkan job menggantung dulu, baru mulai antrean.
+  await pulihkanRenderMenggantung();
+  await mulaiWorkerRender();
 }
 
 main().catch((err) => {
