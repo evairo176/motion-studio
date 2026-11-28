@@ -1,0 +1,17 @@
+# deps & build
+node_modules/
+dist/
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# log & editor
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/
+.idea/
+
+# env
+.env
+.env.*
+!.env.example

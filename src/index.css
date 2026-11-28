@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Token semantik. Dark default, light override di [data-theme="light"].
+   Komponen pakai var(--zy-*) supaya tidak ada dua salinan warna yang drift. */
+:root {
+  --zy-canvas: #070b14;
+  --zy-chrome: #0a0f1c;
+  --zy-panel: #0e1626;
+  --zy-elev: #141f36;
+  --zy-hair: #1e2b45;
+  --zy-hair-2: #182236;
+  --zy-hover: #131d31;
+  --zy-ink: #f8fafc;
+  --zy-mute: #94a3b8;
+  --zy-micro: #5e708f;
+  --zy-blue: #2563eb;
+  --zy-blue-2: #3b82f6;
+  --zy-cyan: #38bdf8;
+  --zy-ok: #10b981;
+  --zy-amber: #f59e0b;
+  --zy-bad: #ef4444;
+  --zy-rule: #142036;
+}
+
+html[data-theme="light"] {
+  --zy-canvas: #f1f4f9;
+  --zy-chrome: #ffffff;
+  --zy-panel: #ffffff;
+  --zy-elev: #f1f5fb;
+  --zy-hair: #c9d6e8;
+  --zy-hair-2: #d3deec;
+  --zy-hover: #eef3fb;
+  --zy-ink: #0b1628;
+  --zy-mute: #55657f;
+  --zy-micro: #6b7b95;
+  --zy-blue: #2563eb;
+  --zy-blue-2: #1d4ed8;
+  --zy-cyan: #0284c7;
+  --zy-ok: #059669;
+  --zy-amber: #b45309;
+  --zy-bad: #dc2626;
+  --zy-rule: #dde5f1;
+}
+
+@layer base {
+  html,
+  body {
+    @apply font-sans;
+    background: var(--zy-canvas);
+    color: var(--zy-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: rgba(59, 130, 246, 0.3);
+  }
+}
+
+@layer components {
+  .kaca {
+    @apply min-w-0 rounded-2xl border;
+    border-color: var(--zy-hair);
+    background: var(--zy-panel);
+  }
+  .label-mikro {
+    @apply font-mono text-[10px] uppercase tracking-[0.22em];
+    color: var(--zy-micro);
+  }
+  .tombol {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors;
+    border-color: var(--zy-hair);
+    background: var(--zy-elev);
+    color: var(--zy-ink);
+  }
+  .tombol:hover:not(:disabled) {
+    background: var(--zy-hover);
+  }
+  .tombol:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+  .tombol-utama {
+    border-color: transparent;
+    background: var(--zy-blue);
+    color: #fff;
+  }
+  .tombol-utama:hover:not(:disabled) {
+    background: var(--zy-blue-2);
+  }
+}
+
+/* Denyut untuk indikator loading: tanpa spinner, hanya napas opacity+scale */
+@keyframes mf-denyut {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.94);
+  }
+}
+.denyut {
+  animation: mf-denyut 1.7s ease-in-out infinite;
+}
+
+/* Panggung: teks panjang tidak boleh melebar keluar frame */
+.panggung {
+  container-type: inline-size;
+}
+
+@keyframes mf-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.masuk {
+  animation: mf-masuk 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
