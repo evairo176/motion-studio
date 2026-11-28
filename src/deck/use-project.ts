@@ -88,7 +88,40 @@ export function useProject() {
     []
   );
 
-  return { items, memuat, galat, sibuk, muat, buatDariDeck, hapus, unggah };
+  /**
+   * Unggah cepat: kalau project terakhir dari deck belum ada, buat dulu,
+   * lalu unggah ke project itu. Satu tombol untuk dua langkah.
+   */
+  const unggahCepat = useCallback(
+    async (file: File): Promise<AssetDto | null> => {
+      setSibuk("cepat");
+      setGalat(null);
+      try {
+        let id = items.find((p) => p.slug.startsWith(deckCpns.slug))?.id;
+        if (!id) {
+          const p = await api.buatProject({
+            slug: `${deckCpns.slug}-${Date.now().toString(36)}`,
+            title: deckCpns.judul,
+            description: deckCpns.deskripsi,
+            deck: deckCpns,
+            status: "draft",
+          });
+          id = p.id;
+        }
+        const a = await api.unggahAsset(id, file);
+        await muat();
+        return a;
+      } catch (e) {
+        setGalat(e instanceof Error ? e.message : "gagal mengunggah file");
+        return null;
+      } finally {
+        setSibuk(null);
+      }
+    },
+    [items, muat]
+  );
+
+  return { items, memuat, galat, sibuk, muat, buatDariDeck, hapus, unggah, unggahCepat };
 }
 
 export type ProjectApi = ReturnType<typeof useProject>;

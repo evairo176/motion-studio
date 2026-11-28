@@ -5,7 +5,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 
 /** Panel project tersimpan: daftar, buat dari deck, unggah, hapus. */
 export function PanelProject({ proyek }: { proyek: ProjectApi }) {
-  const { items, memuat, galat, sibuk, muat, buatDariDeck, hapus, unggah } = proyek;
+  const { items, memuat, galat, sibuk, muat, buatDariDeck, hapus, unggah, unggahCepat } = proyek;
   const [target, setTarget] = useState<ProjectRingkas | null>(null);
   const [pesan, setPesan] = useState<string | null>(null);
 
@@ -109,9 +109,29 @@ export function PanelProject({ proyek }: { proyek: ProjectApi }) {
         ))}
       </ul>
 
+      <label
+        className="tombol tombol-utama mt-2 flex w-full cursor-pointer items-center justify-center gap-1.5"
+        title="Unggah file asset (zip, mp3, wav, m4a, srt, vtt)"
+        aria-disabled={sibuk === "cepat"}
+        data-testid="unggah-cepat"
+      >
+        {sibuk === "cepat" ? "Mengunggah…" : "Unggah project"}
+        <input
+          type="file"
+          className="sr-only"
+          accept=".zip,.mp3,.wav,.m4a,.srt,.vtt"
+          disabled={sibuk === "cepat"}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void unggahCepat(f);
+            e.target.value = "";
+          }}
+        />
+      </label>
+
       <button
         type="button"
-        className="tombol tombol-utama mt-2 w-full"
+        className="tombol mt-1.5 w-full"
         onClick={() => void buatDariDeck()}
         disabled={sibuk === "buat"}
         data-testid="simpan-project"
