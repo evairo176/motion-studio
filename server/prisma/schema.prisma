@@ -1,0 +1,61 @@
+// Skema Motion Studio.
+// Aturan hapus: Project -> Asset (cascade) dan file di disk wajib ikut dihapus,
+// jadi setiap asset menyimpan relPath agar service bisa unlink tanpa menebak.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  title       String
+  description String   @default("")
+  ratio       String   @default("9:16")
+  platforms   String[] @default([])
+  caption     String   @default("")
+  hashtags    String[] @default([])
+  /// Deck terstruktur (adegan + blok visual) disimpan utuh sebagai JSON.
+  deck        Json
+  status      String   @default("draft")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  assets  Asset[]
+  renders Render[]
+
+  @@index([createdAt])
+}
+
+model Asset {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind      String
+  /// Path relatif terhadap STORAGE_ROOT. Sumber kebenaran untuk unlink.
+  relPath   String
+  fileName  String
+  mimeType  String
+  size      Int
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+}
+
+model Render {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status    String   @default("queued")
+  relPath   String?
+  size      Int?
+  message   String?
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+}

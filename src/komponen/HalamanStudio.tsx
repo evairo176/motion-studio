@@ -1,14 +1,16 @@
 import { useEffect } from "react";
 import type { Studio } from "../deck/use-studio";
+import type { ProjectApi } from "../deck/use-project";
 import { fmtWaktu } from "../deck";
 import { DaftarAdegan } from "./DaftarAdegan";
 import { Kontrol } from "./Kontrol";
 import { Panggung } from "./Panggung";
 import { PanelDetail } from "./PanelDetail";
+import { PanelProject } from "./PanelProject";
 import { useLebar } from "./use-lebar";
 
 /** Halaman studio. Presentasional: seluruh state datang dari useStudio(). */
-export function HalamanStudio({ studio }: { studio: Studio }) {
+export function HalamanStudio({ studio, proyek }: { studio: Studio; proyek: ProjectApi }) {
   const { deck, daftar, slug, setSlug, pemutar, total, kata, tema, putarTema } = studio;
   const { ref, lebar } = useLebar<HTMLDivElement>();
 
@@ -63,7 +65,7 @@ export function HalamanStudio({ studio }: { studio: Studio }) {
 
       <main className="mx-auto grid max-w-[1280px] gap-4 px-4 py-4 lg:grid-cols-[268px_minmax(0,1fr)_312px]">
         {/* Kolom kiri: daftar adegan */}
-        <section className="order-2 lg:order-1">
+        <section className="order-2 min-w-0 lg:order-1">
           <div className="kaca p-3">
             <div className="mb-2 flex items-baseline justify-between">
               <span className="label-mikro">Adegan</span>
@@ -76,7 +78,7 @@ export function HalamanStudio({ studio }: { studio: Studio }) {
         </section>
 
         {/* Tengah: panggung + kontrol */}
-        <section className="order-1 flex flex-col items-center gap-3 lg:order-2">
+        <section className="order-1 flex min-w-0 flex-col items-center gap-3 lg:order-2">
           <div ref={ref} className="flex w-full justify-center">
             <Panggung adegan={aktif} lebar={lebar} kunci={`${aktif?.id ?? "kosong"}-${tema}`} />
           </div>
@@ -92,8 +94,10 @@ export function HalamanStudio({ studio }: { studio: Studio }) {
         </section>
 
         {/* Kolom kanan: detail + info deck */}
-        <section className="order-3">
-          <div className="kaca p-3">
+        <section className="order-3 min-w-0">
+          <PanelProject proyek={proyek} />
+
+          <div className="kaca mt-3 p-3">
             <div className="mb-2 flex items-baseline justify-between">
               <span className="label-mikro">Detail adegan</span>
               <span className="font-mono text-[10px]" style={{ color: "var(--zy-micro)" }}>

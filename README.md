@@ -1,64 +1,73 @@
 # Motion Studio
 
-Builder video vertikal 9:16 untuk konten edukasi. Fokus: preview per adegan,
-timeline yang bisa di-scrub, dan panel narasi siap TTS.
+Builder video vertikal 9:16 untuk konten edukasi. Preview per adegan, timeline, dan penyimpanan project ke database.
 
-Live: https://motion.evairo.fun
-
-## Stack
-
-- Vite + React 18 + TypeScript (strict)
-- Tailwind CSS (token semantik `--zy-*`, tema gelap/terang)
-- Tanpa UI library eksternal
+- Live: https://motion.evairo.fun
+- Frontend: React + Vite + TypeScript + Tailwind (pure, tanpa UI lib eksternal)
+- Backend: Express + Prisma + PostgreSQL
+- Asset disimpan di disk (`storage/<projectId>/`), metadata di DB
 
 ## Struktur
 
 ```
-src/
-  deck/
-    types.ts        # tipe domain: Deck, Adegan, Blok
-    deck-cpns.ts    # isi deck 5 soal TIU CPNS
-    index.ts        # registry, util waktu, pencarian adegan
-    use-pemutar.ts  # logic pemutar: rAF, play/pause, seek, keyboard
-    use-studio.ts   # logic halaman: pilih deck, tema
-  komponen/
-    HalamanStudio.tsx  # shell layout 3 kolom
-    Panggung.tsx       # panggung 9:16 (presentasional)
-    BlokAdegan.tsx     # renderer tiap jenis blok
-    DaftarAdegan.tsx   # navigator adegan
-    Kontrol.tsx        # tombol putar + scrub timeline
-    PanelDetail.tsx    # subtitle, narasi, salin caption
-    use-lebar.ts       # ukur lebar panggung (ResizeObserver)
-  index.css
-  main.tsx
+src/                     # frontend
+  api/client.ts          # HTTP client tipis (satu tempat base URL + error)
+  deck/                  # logic: tipe, data deck, hook pemutar, hook project
+  komponen/              # presentational: Panggung, Kontrol, PanelProject, ...
+server/                  # backend
+  prisma/schema.prisma   # Project -> Asset (onDelete: Cascade)
+  src/services/          # project-service: buat, ubah, hapus (cascade file)
+  src/storage.ts         # simpan/hapus file, validasi ekstensi
 ```
 
-Aturan: komponen hanya merender, semua state/fetch/handler ada di hook `use-*.ts`.
+Aturan: komponen UI bersih dari logic. Semua fetch/state/computation ada di hook `use-*.ts`.
 
-## Jalanin
+## Jalankan
+
+Frontend:
 
 ```bash
 npm install
-npm run dev       # http://localhost:4184
-npm run build     # tsc -b && vite build
-npm run preview   # http://localhost:4183
+npm run dev        # http://localhost:4184
+npm run build
 ```
 
-## Nambah deck
+Backend:
 
-Buat file baru di `src/deck/`, ekspor `Deck`, lalu daftarkan di
-`DAFTAR_DECK` pada `src/deck/index.ts`. Durasi adegan dihitung dari panjang
-narasi (~2,6 kata/detik) dengan batas minimum per adegan.
+```bash
+cd server
+cp .env.example .env      # isi DATABASE_URL, STORAGE_ROOT
+npm install
+npx prisma generate
+npx prisma db push
+npm run build && npm start   # http://localhost:4185
+```
 
-## Catatan isi
+## API
 
-Semua angka soal sudah diverifikasi:
-
-| Adegan | Soal | Jawaban |
+| Method | Path | Keterangan |
 |---|---|---|
-| b1 | 2, 5, 11, 23, 47, ? | 95 (pola ×2+1) |
-| b2 | 12 pekerja 20 hari, 15 hari? | 16 pekerja (tambah 4) |
-| b3 | Rp200rb, diskon 20%+10% | Rp144.000 (sisa 72%) |
-| b4 | 180 km, 40+50 km/j, 08.00 | 10.00 (2 jam) |
-| b5 | X=99²−98², Y=200 | X=197, X<Y |
-| bonus | 45²−44² | 89 |
+| GET | `/api/health` | health check |
+| GET | `/api/projects` | daftar project + jumlah asset |
+| POST | `/api/projects` | buat project dari deck |
+| GET | `/api/projects/:id` | detail + asset |
+| PUT | `/api/projects/:id` | ubah judul/deskripsi/deck/platform |
+| DELETE | `/api/projects/:id` | hapus project + **semua file & baris terkait** |
+| POST | `/api/projects/:id/assets` | upload multipart field `file` |
+| DELETE | `/api/projects/:id/assets/:assetId` | hapus satu asset |
+
+### Cascade delete
+
+`DELETE /api/projects/:id` menghapus baris `Project`, semua `Asset` dan `Render` (FK cascade),
+lalu menghapus file fisik berdasarkan `Asset.relPath` dan seluruh folder `storage/<projectId>`.
+Respons memuat jumlah yang dihapus: `{"dihapus":{"project":1,"assets":N,"renders":N,"file":N}}`.
+
+DB cascade tidak menghapus file, jadi pembersihan disk dilakukan di service layer
+(`src/services/project-service.ts`) dan folder dihapus tanpa syarat setelah baris DB hilang.
+
+## Deploy
+
+- Preview/build statis disajikan di `127.0.0.1:4183`
+- API di `127.0.0.1:4185`
+- Cloudflare Tunnel `motion.evairo.fun -> 127.0.0.1:4183`; `/api` diproxy lewat Vite ke `4185`
+- Ingress tunnel dikelola **remote** (Cloudflare API), file `config.yml` lokal tidak menimpa remote

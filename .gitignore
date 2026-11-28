@@ -4,14 +4,16 @@ dist/
 tsconfig.tsbuildinfo
 *.tsbuildinfo
 
-# log & editor
-*.log
-npm-debug.log*
-.DS_Store
-.vscode/
-.idea/
+# data lokal
+storage/
 
 # env
 .env
 .env.*
 !.env.example
+
+# log & editor
+*.log
+.DS_Store
+.vscode/
+.idea/
