@@ -11,7 +11,7 @@ import { useLebar } from "./use-lebar";
 
 /** Halaman studio. Presentasional: seluruh state datang dari useStudio(). */
 export function HalamanStudio({ studio, proyek }: { studio: Studio; proyek: ProjectApi }) {
-  const { deck, daftar, slug, setSlug, pemutar, total, kata, tema, putarTema } = studio;
+  const { deck, daftar, adaDeck, slug, setSlug, pemutar, total, kata, tema, putarTema } = studio;
   const { ref, lebar } = useLebar<HTMLDivElement>();
 
   useEffect(() => {
@@ -49,12 +49,17 @@ export function HalamanStudio({ studio, proyek }: { studio: Studio; proyek: Proj
               style={{ borderColor: "var(--zy-hair)", background: "var(--zy-elev)", color: "var(--zy-ink)" }}
               aria-label="Pilih deck"
               data-testid="pilih-deck"
+              disabled={!adaDeck}
             >
-              {daftar.map((d) => (
-                <option key={d.slug} value={d.slug} style={{ background: "var(--zy-panel)" }}>
-                  {d.judul}
-                </option>
-              ))}
+              {adaDeck ? (
+                daftar.map((d) => (
+                  <option key={d.slug} value={d.slug} style={{ background: "var(--zy-panel)" }}>
+                    {d.judul}
+                  </option>
+                ))
+              ) : (
+                <option value="">belum ada project</option>
+              )}
             </select>
             <button type="button" className="tombol" onClick={putarTema} aria-label="Ganti tema">
               {tema === "dark" ? "☀" : "☾"}
@@ -80,7 +85,24 @@ export function HalamanStudio({ studio, proyek }: { studio: Studio; proyek: Proj
         {/* Tengah: panggung + kontrol */}
         <section className="order-1 flex min-w-0 flex-col items-center gap-3 lg:order-2">
           <div ref={ref} className="flex w-full justify-center">
-            <Panggung adegan={aktif} lebar={lebar} kunci={`${aktif?.id ?? "kosong"}-${tema}`} />
+            {adaDeck && aktif ? (
+              <Panggung adegan={aktif} lebar={lebar} kunci={`${aktif?.id ?? "kosong"}-${tema}`} />
+            ) : (
+              <div
+                className="kaca grid w-full place-items-center px-6 py-16 text-center"
+                data-testid="panggung-kosong"
+              >
+                <div>
+                  <div className="mb-2 font-mono text-[11px]" style={{ color: "var(--zy-micro)" }}>
+                    PANGGUNG KOSONG
+                  </div>
+                  <p className="text-[13px] font-medium">Belum ada project terbuka</p>
+                  <p className="mt-1 text-[11px] leading-relaxed" style={{ color: "var(--zy-mute)" }}>
+                    Unggah paket konten (.zip) lewat panel kanan untuk membuat project dan mengisi preview.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
           <div className="w-full">
             <Kontrol pemutar={pemutar} adegan={deck.adegan} />

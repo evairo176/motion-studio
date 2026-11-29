@@ -1,37 +1,43 @@
 import { useEffect, useMemo, useState } from "react";
-import { durasiDeck, jumlahKata, semuaDeck } from "./index";
+import { durasiDeck, jumlahKata } from "./index";
 import { usePemutar } from "./use-pemutar";
 import type { Deck } from "./types";
+
+/** Deck kosong: dipakai saat belum ada project dipilih. */
+export const DECK_KOSONG: Deck = {
+  slug: "",
+  judul: "Belum ada project",
+  deskripsi: "",
+  rasio: "9:16",
+  platform: [],
+  adegan: [],
+  caption: "",
+  hashtag: [],
+};
 
 /**
  * Logic utama halaman studio: pilih deck, ukur lebar panggung,
  * dan pemutar waktu. Komponen tidak menyentuh state ini langsung.
  *
- * Sumber deck ada dua:
- * 1. deck bawaan yang di-bundle (semuaDeck)
- * 2. deck dari project di database (dilempar lewat opsi.deckAktif)
- * Yang dari database MENANG, karena itu hasil upload paket konten.
+ * Sumber deck HANYA dari project di database. Deck tidak lagi di-bundle
+ * di frontend supaya preview tidak menampilkan konten hantu saat project
+ * sudah dihapus semua.
  */
 export function useStudio(opsi: { deckAktif?: Deck | null } = {}) {
   const { deckAktif } = opsi;
 
-  // Gabungkan deck DB ke daftar supaya muncul di pemilih deck.
-  const daftar = useMemo(() => {
-    const bawaan = semuaDeck();
-    if (!deckAktif) return bawaan;
-    const tanpaDuplikat = bawaan.filter((d) => d.slug !== deckAktif.slug);
-    return [deckAktif, ...tanpaDuplikat];
-  }, [deckAktif]);
+  // Daftar deck = hanya project yang benar-benar ada di DB.
+  const daftar = useMemo(() => (deckAktif ? [deckAktif] : []), [deckAktif]);
 
-  const [slug, setSlug] = useState(deckAktif?.slug ?? semuaDeck()[0]?.slug ?? "");
+  const [slug, setSlug] = useState(deckAktif?.slug ?? "");
 
   // Saat project yang dipilih berganti, ikuti deck-nya.
   useEffect(() => {
-    if (deckAktif?.slug) setSlug(deckAktif.slug);
+    setSlug(deckAktif?.slug ?? "");
   }, [deckAktif?.slug]);
 
   const deck = useMemo(
-    () => daftar.find((d) => d.slug === slug) ?? deckAktif ?? daftar[0],
+    () => daftar.find((d) => d.slug === slug) ?? deckAktif ?? DECK_KOSONG,
     [slug, daftar, deckAktif]
   );
 
@@ -53,6 +59,7 @@ export function useStudio(opsi: { deckAktif?: Deck | null } = {}) {
   return {
     daftar,
     deck,
+    adaDeck: daftar.length > 0,
     slug,
     setSlug,
     pemutar,
